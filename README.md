@@ -1,35 +1,41 @@
 # mint-bot
 
-Bot auto-mint NFT untuk **semua koleksi drop OpenSea** di chain mana pun. Node.js + `viem`.
+**Multi-wallet auto-mint bot for OpenSea drops on any chain.** Node.js + `viem`.
+Free mints fire automatically; paid mints always stop and ask first.
 
-## Fitur
+Bot auto-mint NFT untuk semua koleksi drop OpenSea di chain mana pun.
+Mint gratis auto-jalan, mint berbayar wajib persetujuan user dulu.
 
-- 🔄 Multi-wallet sekaligus (private key dipisah koma)
-- 🌐 Multi-chain otomatis — chain dibaca dari API OpenSea (Ethereum, Base, Polygon, Robinhood Chain, dll.)
-- 🎯 Pilih phase: `--phase "OG List"` — hanya mint saat phase itu aktif (`--fire` menolak kalau belum aktif, `--wait` menunggu sampai dibuka)
-- ✅ Aturan aman: mint **gratis** auto-jalan, mint **berbayar** wajib persetujuan user dulu
-- 📲 Bisa dikontrol via Telegram (opsional)
+## Features
 
-## Instalasi
+- 🔄 Multi-wallet at once (comma-separated private keys)
+- 🌐 Multi-chain automatically — chain is read from the OpenSea API (Ethereum, Base, Polygon, Robinhood Chain, …)
+- 🎯 Phase targeting: `--phase "OG List"` — only mints while that phase is active (`--fire` refuses early, `--wait` stands by until it opens)
+- ✅ Safety rule built in: **free** mints run automatically, **paid** mints require explicit user approval with per-wallet and total price shown first
+- 🔍 `--check` for eligibility + price, `--dry-run` to simulate without sending a transaction
+- 📲 Optional Telegram control
 
-Butuh Node.js 18+.
+## Quick start
+
+Requires Node.js 18+.
 
 ```bash
+git clone https://github.com/Miielp1/mint-bot.git
+cd mint-bot
 npm install
-cp .env.example .env
-# isi .env (lihat bawah), lalu:
+cp .env.example .env   # fill in .env, see below
 node bot.mjs --check
 ```
 
-## Konfigurasi (`.env`)
+## Configuration (`.env`)
 
 ```ini
-OPENSEA_API_KEY=            # API key dari https://docs.opensea.io/reference/api-keys
-PRIVATE_KEYS=0x...,0x...    # private key tiap wallet, dipisah koma tanpa spasi
-TELEGRAM_BOT_TOKEN=         # opsional, untuk notifikasi
-TELEGRAM_CHAT_ID=           # opsional
+OPENSEA_API_KEY=
+PRIVATE_KEYS=0x...,0x...    # one private key per wallet, comma-separated, no spaces
+TELEGRAM_BOT_TOKEN=         # optional
+TELEGRAM_CHAT_ID=           # optional
 TG_QUIET=true
-AUTO_MINT_PAID=false        # JANGAN ubah tanpa persetujuan eksplisit user
+AUTO_MINT_PAID=false        # never change without explicit user approval
 RPC_URL=https://rpc.mainnet.chain.robinhood.com
 DROP_SLUG=aerent
 QUANTITY=1
@@ -37,31 +43,34 @@ POLL_MS=5000
 MAX_WAIT_MINUTES=120
 ```
 
-> ⚠️ Jangan pernah commit file `.env` ke Git!
+> ⚠️ Never commit your `.env` file to Git. It is already in `.gitignore`.
 
-## Cara pakai
+## Usage
 
 ```bash
-node bot.mjs --check [--slug <s>] [--qty <n>] [--phase "<label>"]   # cek eligibility + harga
-node bot.mjs --fire  [--slug <s>] [--qty <n>] [--phase "<label>"]   # mint sekarang
-node bot.mjs --wait  [--slug <s>] [--qty <n>] [--phase "<label>"]   # tunggu drop/phase dibuka, auto-mint
-node bot.mjs --dry-run [--slug <s>]                                 # simulasi tanpa kirim tx
+node bot.mjs --check   [--slug <s>] [--qty <n>] [--phase "<label>"]   # eligibility + price
+node bot.mjs --fire    [--slug <s>] [--qty <n>] [--phase "<label>"]   # mint now
+node bot.mjs --wait    [--slug <s>] [--qty <n>] [--phase "<label>"]   # wait for the drop/phase, then auto-mint
+node bot.mjs --dry-run [--slug <s>]                                   # simulate, no transaction sent
 ```
 
-- `--slug` bisa nama koleksi atau URL `opensea.io/collection/<slug>`.
-- `--phase "<label>"` mis. `"OG List"`: bot hanya mint saat phase itu aktif.
-- Contoh: `node bot.mjs --fire --slug doodles --qty 2`
+- `--slug` accepts a collection slug or a full `opensea.io/collection/<slug>` URL.
+- `--phase "<label>"`, e.g. `"OG List"`: the bot only mints while that phase is active.
+- Example: `node bot.mjs --fire --slug doodles --qty 2`
 
-## Cara kerja
+## How it works
 
-Mengambil transaksi mint siap-sign per wallet via `POST /api/v2/drops/{slug}/mint` (OpenSea memilihkan stage aktif + signature/proof server-side). HTTP 422 = belum eligible *saat ini* — bot tetap polling, bukan skip.
+For each wallet the bot requests a ready-to-sign mint transaction via
+`POST /api/v2/drops/{slug}/mint` (OpenSea picks the active stage and provides the
+server-side signature/proof). HTTP 422 means "not eligible *right now*" — the bot
+keeps polling instead of skipping.
 
-## Aturan keras
+## Hard rules
 
-1. Mint **gratis** (`value=0`) → auto-mint langsung.
-2. Mint **berbayar** → bot berhenti, tampilkan harga per wallet + total, minta persetujuan user dulu.
-3. Jangan pernah menampilkan private key / token / API key.
+1. **Free** mint (`value=0`) → auto-mint immediately.
+2. **Paid** mint → stop, show price per wallet + total, ask the user first.
+3. Never print private keys, tokens, or API keys.
 
-## Lisensi
+## License
 
 MIT
